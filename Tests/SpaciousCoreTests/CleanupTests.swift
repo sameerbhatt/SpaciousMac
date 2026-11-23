@@ -189,7 +189,9 @@ struct TreeUpdateTests {
         let b = try #require(a.descendant(atDisplayPath: tree.url.appendingPathComponent("a/b").path))
         let bSize = b.size
 
+        let bURL = b.url
         b.detach()
+        #expect(b.url == bURL, "a removed item keeps its location so the app can match and restore it")
         #expect(root.size == before - bSize)
         #expect(a.children.allSatisfy { $0 !== b })
         #expect(b.parent == nil)

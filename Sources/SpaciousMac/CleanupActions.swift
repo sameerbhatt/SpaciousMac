@@ -149,8 +149,10 @@ extension AppModel {
 
         let movedPaths = Set(result.moved.map(\.originalPath))
         let movedNodes = entries.filter { movedPaths.contains($0.path) }.map(\.node)
+        // Take them off the list before detaching, and by identity, not path.
+        let movedIDs = Set(movedNodes.map(\.id))
+        basket.removeAll { entry in movedIDs.contains(entry.node.id) || movedNodes.contains { $0.isAncestor(of: entry.node) } }
         movedNodes.forEach { $0.detach() }
-        basket.removeAll { movedPaths.contains($0.path) }
 
         lastCleanup = result.moved.isEmpty ? lastCleanup : result
         lastCleanupNodes = result.moved.isEmpty ? lastCleanupNodes : movedNodes

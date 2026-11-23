@@ -52,9 +52,10 @@ public final class FileNode: @unchecked Sendable, Identifiable, Hashable {
     public var isDirectory: Bool { kind == .directory }
 
     /// Location on disk. A "smaller files" bucket points at its folder.
+    /// Stays the same after `detach()`, so moved items can still be identified.
     public var url: URL? {
         if let rootURL { return rootURL }
-        guard let parentURL = parent?.url else { return nil }
+        guard let parentURL = (parent ?? detachedFrom)?.url else { return nil }
         switch kind {
         case .smallFiles: return parentURL
         case .directory: return parentURL.appendingPathComponent(name, isDirectory: true)
