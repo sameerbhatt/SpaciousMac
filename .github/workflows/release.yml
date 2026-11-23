@@ -1,0 +1,45 @@
+name: Release
+
+# Push a version tag to publish a release:
+#   git tag v0.2.0 && git push origin v0.2.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: swift test
+
+      - name: Build the app (Apple silicon + Intel)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}" BUILD_NUMBER="${GITHUB_RUN_NUMBER}" scripts/build-app.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cat > notes.md <<'EOF'
+          ## Install
+
+          1. Download **SpaciousMac-VERSION.zip** below and unzip it.
+          2. Drag **SpaciousMac.app** to your Applications folder.
+          3. The first time you open it, macOS says it can't verify the developer, because the app isn't notarized by Apple. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+          For the full picture of your disk, turn on SpaciousMac under **System Settings → Privacy & Security → Full Disk Access**.
+
+          ## What's changed
+          EOF
+          sed -i '' "s/VERSION/${VERSION}/" notes.md
+          gh release create "$GITHUB_REF_NAME" "dist/SpaciousMac-${VERSION}.zip" \
+            --title "SpaciousMac ${VERSION}" \
+            --notes-file notes.md \
+            --generate-notes

@@ -36,8 +36,23 @@ struct ContentView: View {
             }
         }
         .task {
-            // Open on an answer, not an empty "Scan" button.
+            // Open on an answer, not an empty "Scan" button. On first launch, the
+            // welcome guide comes first so Full Disk Access can be set up before scanning.
+            if !WelcomeSettings.hasSeenWelcome {
+                model.showWelcome = true
+            } else if model.phase == .idle {
+                model.startScan()
+            }
+            await model.checkForUpdates(userInitiated: false)
+        }
+        .sheet(isPresented: $model.showWelcome, onDismiss: {
+            WelcomeSettings.hasSeenWelcome = true
             if model.phase == .idle { model.startScan() }
+        }) {
+            WelcomeView()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.recheckFullDiskAccess()
         }
     }
 }

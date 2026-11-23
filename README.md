@@ -4,7 +4,7 @@
 
 SpaciousMac is a small, free, open-source macOS app. It scans your disk, shows where the space goes in an interactive ring chart, explains what each item is, and helps you clear what you don't need. It never deletes anything on its own.
 
-> **Status: milestone 2.** You can explore your storage and clean up, with Undo.
+> **Status: milestone 3.** Explore your storage, clean up with Undo, and see what macOS itself is using.
 
 ## What it does today
 
@@ -13,8 +13,11 @@ SpaciousMac is a small, free, open-source macOS app. It scans your disk, shows w
 - **Suggestions**: finds clutter that's safe to remove, like old app updater files, app caches, Xcode build files, package download caches, `node_modules` in projects you haven't touched for a month, installers in Downloads and large logs. Each one says what it is and whether it comes back.
 - **Clean Up**: review everything before it moves. Safe items start ticked; ones marked Review start unticked. Items go to the Trash with **Undo**. **Delete Permanently** frees the space and removes only what SpaciousMac moved, never the rest of your Trash.
 - **Guardrails**: it only removes items inside your home folder, never your main folders, iCloud Drive, cloud folders, keychains, Mail, Messages or Photos libraries, and it won't clear an app's cache while that app is open. Every action is logged (Scan → Show Cleanup Log).
+- **macOS and system**: explains the grey part of the disk bar: the read-only macOS volume, virtual memory (swap), startup files, macOS Recovery, update files, and space the scan couldn't see.
+- **Welcome guide**: on first launch, a short guide walks you through Full Disk Access. SpaciousMac notices when you turn it on and rescans.
+- **Updates**: once a day it asks GitHub for the latest version number and shows a banner when there's a new one. Turn it off in Settings. It's the app's only network request, and it sends nothing about your Mac or your files.
 - **Honest numbers**: it counts the space files actually take on disk, counts hard links once, never follows symlinks, and marks folders it couldn't read instead of guessing.
-- **Private**: no network access, no analytics, no accounts. Nothing leaves your Mac.
+- **Private**: no analytics, no accounts. Nothing about your files ever leaves your Mac.
 
 ## Install
 
@@ -64,8 +67,19 @@ scripts/build-app.sh            # build dist/SpaciousMac.app and a release zip
 
 - **M1, See it** (done): Overview, scanner, Explore ring chart and list, Show in Finder.
 - **M2, Clean it** (done): cleanup suggestions, Clean Up review list, Move to Trash with Undo, Delete Permanently, action log.
-- **M3, Share it**: signed releases, a first-run guide for Full Disk Access, and a breakdown of "System Data".
+- **M3, Share it** (done): first-run Full Disk Access guide, "macOS and system" breakdown, update check, automated GitHub release builds.
 - **M4, Go deeper**: duplicate finder, unused apps, optional treemap view.
+
+## Releasing
+
+Releases are built by GitHub Actions. Push a version tag and the workflow runs the tests, builds the app for Apple silicon and Intel, and publishes a GitHub Release with the zip and install steps:
+
+```bash
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+Every push to `main` also runs the tests.
 
 ## License
 

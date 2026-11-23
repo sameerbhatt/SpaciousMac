@@ -30,6 +30,10 @@ struct SpaciousMacApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Task { await model.checkForUpdates(userInitiated: true) } }
+                Button("Show Welcome Guide") { model.showWelcome = true }
+            }
             CommandGroup(replacing: .appInfo) {
                 Button("About SpaciousMac") {
                     NSApp.orderFrontStandardAboutPanel(options: [

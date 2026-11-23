@@ -71,6 +71,11 @@ final class AppModel {
     /// Bumped whenever the size tree changes after a cleanup, so views redraw.
     var treeVersion = 0
     @ObservationIgnored var lastCleanupNodes: [FileNode] = []
+
+    // MARK: M3 (see SystemAndUpdates.swift)
+    var systemBreakdown: SystemBreakdown?
+    var availableUpdate: ReleaseInfo?
+    var showWelcome = false
     @ObservationIgnored let cleaner = Cleaner(log: .standard)
     @ObservationIgnored let safety = SafetyGuard()
 
@@ -78,6 +83,7 @@ final class AppModel {
     @ObservationIgnored private var scanTask: Task<Void, Never>?
 
     init() {
+        UserDefaults.standard.register(defaults: [UpdateSettings.autoCheckKey: true])
         refreshVolume()
     }
 
@@ -120,11 +126,18 @@ final class AppModel {
             poll.cancel()
             guard !Task.isCancelled, !scanner.isCancelled else { return }
 
-            let (files, folders, suggestions) = await Task.detached(priority: .userInitiated) {
+            let fullAccess = self.hasFullDiskAccess
+            let unreadable = scanner.progress.unreadableDirectories
+            let (files, folders, suggestions, breakdown) = await Task.detached(priority: .userInitiated) {
                 (
                     Insights.largestFiles(in: root, limit: 20),
                     Insights.notableFolders(in: root, limit: 10),
-                    SuggestionEngine.suggestions(in: root)
+                    SuggestionEngine.suggestions(in: root),
+                    SystemBreakdown.current(
+                        scannedDataSize: scope == .wholeDisk ? root.size : nil,
+                        unreadableFolders: unreadable,
+                        hasFullDiskAccess: fullAccess
+                    )
                 )
             }.value
 
@@ -135,6 +148,7 @@ final class AppModel {
             self.largestFiles = files
             self.notableFolders = folders
             self.suggestions = suggestions
+            self.systemBreakdown = breakdown
             self.remapBasket(to: root)
             self.lastCleanupNodes = []
             self.treeVersion += 1

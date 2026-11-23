@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 
 APP_NAME="SpaciousMac"
 BUNDLE_ID="${BUNDLE_ID:-io.github.sameerbhatt.SpaciousMac}"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.3.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"

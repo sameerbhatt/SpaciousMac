@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(LocationSettings.iCloudKey) private var includeICloud = false
     @AppStorage(LocationSettings.cloudStorageKey) private var includeCloudStorage = false
     @AppStorage(LocationSettings.otherDrivesKey) private var showOtherDrives = false
+    @AppStorage(UpdateSettings.autoCheckKey) private var autoCheckUpdates = true
 
     var body: some View {
         Form {
@@ -27,6 +28,15 @@ struct SettingsView: View {
             } footer: {
                 Text("All are off by default. SpaciousMac never opens these locations unless you turn them on here.")
                     .foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle(isOn: $autoCheckUpdates) {
+                    Text("Check for updates automatically")
+                    Text("Once a day, SpaciousMac asks GitHub for the latest version number. Nothing about your Mac or your files is sent. This is the app's only network request.")
+                }
+                Button("Check Now") { Task { await model.checkForUpdates(userInitiated: true) } }
+            } header: {
+                Text("Updates")
             }
         }
         .formStyle(.grouped)

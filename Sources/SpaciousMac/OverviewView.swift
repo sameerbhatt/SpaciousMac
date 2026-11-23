@@ -8,6 +8,7 @@ struct OverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                if model.availableUpdate != nil { UpdateBanner() }
                 DiskSummary()
                 if !model.hasFullDiskAccess { FullDiskAccessBanner() }
                 if !model.skippedLocations.isEmpty && model.phase != .idle { SkippedLocationsNote() }
@@ -17,6 +18,7 @@ struct OverviewView: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16, alignment: .top)], spacing: 16) {
                         NotableFoldersCard()
                         LargestFilesCard()
+                        if model.systemBreakdown?.parts.isEmpty == false { SystemDataCard() }
                     }
                 }
             }

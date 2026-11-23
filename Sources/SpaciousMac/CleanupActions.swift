@@ -188,6 +188,7 @@ extension AppModel {
         let failed = cleaner.deletePermanently(result.moved)
         let deletedSize = result.movedSize - failed.reduce(0) { $0 + $1.size }
         refreshVolume()
+        refreshSystemBreakdown()
         notice = .deleted(size: deletedSize, available: volume?.available, failed: failed.count)
         lastCleanup = nil
         lastCleanupNodes = []
