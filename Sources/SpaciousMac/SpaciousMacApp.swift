@@ -53,6 +53,8 @@ struct SpaciousMacApp: App {
                 Divider()
                 Button("Scan a Folder…") { model.chooseFolder() }
                     .keyboardShortcut("o")
+                Divider()
+                Button("Show Cleanup Log") { model.showActionLog() }
             }
         }
     }

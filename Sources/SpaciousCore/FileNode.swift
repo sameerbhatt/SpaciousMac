@@ -98,6 +98,54 @@ public final class FileNode: @unchecked Sendable, Identifiable, Hashable {
         return Double(size) / Double(parent.size)
     }
 
+    /// Finds a node by its Finder-style path (e.g. "/Users/me/Library/Caches").
+    public func descendant(atDisplayPath path: String) -> FileNode? {
+        let mine = displayPath.split(separator: "/").map(String.init)
+        let target = FileNode.displayPath(for: path).split(separator: "/").map(String.init)
+        guard target.count >= mine.count, Array(target.prefix(mine.count)) == mine else { return nil }
+        var node = self
+        for name in target.dropFirst(mine.count) {
+            guard let next = node.children.first(where: { $0.name == name && $0.kind != .smallFiles }) else { return nil }
+            node = next
+        }
+        return node
+    }
+
+    // MARK: - Updating after cleanup
+
+    /// The folder this node was removed from, so it can be put back on Undo.
+    public private(set) var detachedFrom: FileNode?
+
+    /// Removes the node from the tree after it was moved to the Trash, and
+    /// subtracts its size from every folder above it.
+    public func detach() {
+        guard let parent else { return }
+        parent.children.removeAll { $0 === self }
+        var p: FileNode? = parent
+        while let n = p {
+            n.size -= size
+            n.itemCount -= itemCount
+            p = n.parent
+        }
+        detachedFrom = parent
+        self.parent = nil
+    }
+
+    /// Undoes `detach()`.
+    public func reattach() {
+        guard let parent = detachedFrom, self.parent == nil else { return }
+        self.parent = parent
+        parent.children.append(self)
+        parent.children.sort { $0.size > $1.size }
+        var p: FileNode? = parent
+        while let n = p {
+            n.size += size
+            n.itemCount += itemCount
+            p = n.parent
+        }
+        detachedFrom = nil
+    }
+
     /// Totals this folder once all its subfolders are finished.
     func finish() {
         children.removeAll { $0.isOtherVolume }

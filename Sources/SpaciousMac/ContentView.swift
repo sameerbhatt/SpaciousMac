@@ -10,6 +10,9 @@ struct ContentView: View {
             List(selection: $model.sidebar) {
                 Label("Overview", systemImage: "internaldrive").tag(SidebarItem.overview)
                 Label("Explore", systemImage: "chart.pie").tag(SidebarItem.explore)
+                Label("Clean Up", systemImage: "trash")
+                    .badge(model.basket.count)
+                    .tag(SidebarItem.cleanUp)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
             .safeAreaInset(edge: .bottom) { SidebarFooter() }
@@ -17,6 +20,7 @@ struct ContentView: View {
             switch model.sidebar ?? .overview {
             case .overview: OverviewView()
             case .explore: ExploreView()
+            case .cleanUp: CleanUpView()
             }
         }
         .toolbar {

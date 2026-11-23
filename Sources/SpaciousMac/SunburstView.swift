@@ -35,10 +35,9 @@ struct SunburstView: View {
             .help(hovered.map { "\($0.node.label) — \($0.node.size.bytes)" } ?? "")
         }
         .aspectRatio(1, contentMode: .fit)
-        .task(id: focus.id) {
-            let focus = focus
-            let rings = rings
-            segments = await Task.detached { SunburstLayout.segments(for: focus, rings: rings) }.value
+        // Laid out on the main actor so it never reads the tree while a cleanup updates it.
+        .task(id: LayoutKey(focus: focus.id, version: model.treeVersion)) {
+            segments = SunburstLayout.segments(for: focus, rings: rings)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ring chart of \(focus.label), \(focus.size.bytes)")
@@ -80,6 +79,11 @@ struct SunburstView: View {
             model.open(segment.node)
         }
     }
+}
+
+private struct LayoutKey: Hashable {
+    let focus: ObjectIdentifier
+    let version: Int
 }
 
 private struct ChartGeometry {

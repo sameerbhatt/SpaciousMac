@@ -12,6 +12,7 @@ struct OverviewView: View {
                 if !model.hasFullDiskAccess { FullDiskAccessBanner() }
                 if !model.skippedLocations.isEmpty && model.phase != .idle { SkippedLocationsNote() }
                 if model.phase == .scanning { ScanProgressCard() }
+                if !model.suggestions.isEmpty { SuggestionsSection() }
                 if model.root != nil {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 380), spacing: 16, alignment: .top)], spacing: 16) {
                         NotableFoldersCard()
@@ -41,6 +42,7 @@ struct DiskSummary: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let _ = model.treeVersion
         if let volume = model.volume {
             Card {
                 HStack(alignment: .firstTextBaseline) {
@@ -317,6 +319,10 @@ struct NodeContextMenu: View {
         Button("Show in Finder") { model.showInFinder(node) }
         Button("Open in Explore") { model.reveal(node) }
         Button("Copy Path") { model.copyPath(node) }
+        if model.refusal(for: node) == nil, model.basketStatus(of: node) == .none {
+            Divider()
+            Button("Add to Clean Up") { model.add(node) }
+        }
     }
 }
 
@@ -340,5 +346,107 @@ enum FileIcon {
     static func image(for node: FileNode) -> Image {
         guard let path = node.url?.path, node.kind == .file else { return Image(systemName: node.symbol) }
         return Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+    }
+}
+
+// MARK: - Suggestions
+
+struct SuggestionsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Card {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("You can likely get back")
+                        .foregroundStyle(.secondary)
+                    Text(model.suggestionsTotal.bytes)
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                }
+                Spacer()
+                Button("Review All Suggestions") {
+                    model.addAllSuggestions()
+                    model.sidebar = .cleanUp
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+            Text("Largest first. Green items rebuild themselves when needed. Orange ones are probably fine but worth a look. Nothing is removed until you confirm in Clean Up.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(model.suggestions) { suggestion in
+                    SuggestionCard(suggestion: suggestion)
+                }
+            }
+        }
+    }
+}
+
+struct SuggestionCard: View {
+    @Environment(AppModel.self) private var model
+    let suggestion: Suggestion
+
+    var body: some View {
+        let queued = model.isQueued(suggestion)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(suggestion.size.bytes)
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                Spacer()
+                TierChip(tier: suggestion.rule.tier)
+            }
+            Text(suggestion.rule.title).font(.headline)
+            Text(suggestion.rule.explanation)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Label(suggestion.rule.comesBack, systemImage: "arrow.clockwise")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(itemsSummary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+            HStack {
+                Button {
+                    queued ? model.remove(suggestion) : model.add(suggestion)
+                } label: {
+                    Label(queued ? "Added" : "Add to Clean Up", systemImage: queued ? "checkmark" : "plus")
+                }
+                .tint(queued ? .green : nil)
+                Button("Show Me") { showMe() }
+                    .buttonStyle(.link)
+            }
+            .controlSize(.small)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(.background, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator.opacity(0.6)))
+    }
+
+    private var itemsSummary: String {
+        let names = suggestion.items.prefix(3).map(\.node.label).joined(separator: ", ")
+        let more = suggestion.items.count - 3
+        let count = suggestion.items.count == 1 ? "1 item" : "\(suggestion.items.count) items"
+        return more > 0 ? "\(count): \(names) and \(more) more" : "\(count): \(names)"
+    }
+
+    private func showMe() {
+        guard let first = suggestion.items.first?.node else { return }
+        if suggestion.items.count == 1 {
+            model.reveal(first)
+        } else {
+            model.focus = first.parent ?? model.root
+            model.selection = first
+            model.sidebar = .explore
+        }
     }
 }

@@ -38,3 +38,14 @@ print("\nLargest files:")
 for node in Insights.largestFiles(in: root, limit: 5) {
     print("  \(ByteFormat.string(node.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \(node.displayPath)")
 }
+
+print("\nCleanup suggestions:")
+let suggestions = SuggestionEngine.suggestions(in: root)
+for suggestion in suggestions {
+    print("  \(ByteFormat.string(suggestion.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \(suggestion.rule.title) [\(suggestion.rule.tier.label)], \(suggestion.items.count) item(s)")
+    for item in suggestion.items.prefix(4) {
+        print("      \(ByteFormat.string(item.size).padding(toLength: 10, withPad: " ", startingAt: 0)) \(item.node.displayPath)")
+    }
+}
+let total = suggestions.reduce(Int64(0)) { $0 + $1.size }
+print("  Total: \(ByteFormat.string(total))")

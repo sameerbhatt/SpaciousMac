@@ -5,6 +5,7 @@ struct ExploreView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let _ = model.treeVersion
         Group {
             if let focus = model.focus {
                 VStack(spacing: 0) {
@@ -150,6 +151,16 @@ struct FolderRow: View {
             Text(node.size.bytes)
                 .monospacedDigit()
                 .frame(minWidth: 68, alignment: .trailing)
+            Group {
+                if model.basketStatus(of: node) != .none {
+                    Image(systemName: "trash.circle.fill")
+                        .foregroundStyle(.green)
+                        .help("In Clean Up")
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(width: 16)
             // Single-click way into a folder, in addition to double-click.
             if node.isDirectory && !node.children.isEmpty {
                 Button { model.open(node) } label: {
@@ -219,6 +230,8 @@ struct InfoPanel: View {
                     .foregroundStyle(.orange)
             }
 
+            CleanUpControl(node: node)
+
             HStack {
                 Button("Show in Finder", systemImage: "folder") { model.showInFinder(node) }
                 Button("Copy Path", systemImage: "doc.on.doc") { model.copyPath(node) }
@@ -243,5 +256,52 @@ private struct Stat: View {
             Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             Text(value).font(.callout.weight(.semibold)).monospacedDigit()
         }
+    }
+}
+
+/// Add-to-Clean-Up button for the selected item, or the reason it can't be added.
+struct CleanUpControl: View {
+    @Environment(AppModel.self) private var model
+    let node: FileNode
+
+    var body: some View {
+        HStack(spacing: 8) {
+            switch model.basketStatus(of: node) {
+            case .added:
+                Label("In Clean Up", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                Button("Remove") {
+                    if let entry = model.basket.first(where: { $0.node === node }) { model.remove(entry) }
+                }
+                .buttonStyle(.link)
+                Button("Go to Clean Up") { model.sidebar = .cleanUp }
+                    .buttonStyle(.link)
+            case .covered(let parent):
+                Label("Included with \(parent) in Clean Up", systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            case .none:
+                if let reason = model.refusal(for: node) {
+                    Label(reason, systemImage: "lock")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button {
+                        model.add(node)
+                    } label: {
+                        Label("Add \(node.size.bytes) to Clean Up", systemImage: "plus.circle")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    if let tier = tierHint {
+                        TierChip(tier: tier)
+                    }
+                }
+            }
+        }
+        .font(.callout)
+        .controlSize(.small)
+    }
+
+    /// Shows the safety label when the item is known clutter.
+    private var tierHint: SafetyTier? {
+        model.suggestions.first { s in s.items.contains { $0.node === node || $0.node.isAncestor(of: node) } }?.rule.tier
     }
 }

@@ -3,7 +3,7 @@ import SpaciousCore
 import SwiftUI
 
 enum SidebarItem: Hashable {
-    case overview, explore
+    case overview, explore, cleanUp
 }
 
 enum ScanScope: Hashable {
@@ -61,6 +61,19 @@ final class AppModel {
     /// Names of locations the last scan left out, for the Overview note.
     var skippedLocations: [String] = []
 
+    // MARK: Cleanup state (see CleanupActions.swift)
+    var suggestions: [Suggestion] = []
+    /// Items queued in Clean Up, in the order they were added.
+    var basket: [BasketEntry] = []
+    /// The last move to the Trash, kept for Undo and Delete Permanently.
+    var lastCleanup: CleanupResult?
+    var notice: CleanupNotice?
+    /// Bumped whenever the size tree changes after a cleanup, so views redraw.
+    var treeVersion = 0
+    @ObservationIgnored var lastCleanupNodes: [FileNode] = []
+    @ObservationIgnored let cleaner = Cleaner(log: .standard)
+    @ObservationIgnored let safety = SafetyGuard()
+
     @ObservationIgnored private var scanner: DiskScanner?
     @ObservationIgnored private var scanTask: Task<Void, Never>?
 
@@ -107,8 +120,12 @@ final class AppModel {
             poll.cancel()
             guard !Task.isCancelled, !scanner.isCancelled else { return }
 
-            let (files, folders) = await Task.detached(priority: .userInitiated) {
-                (Insights.largestFiles(in: root, limit: 20), Insights.notableFolders(in: root, limit: 10))
+            let (files, folders, suggestions) = await Task.detached(priority: .userInitiated) {
+                (
+                    Insights.largestFiles(in: root, limit: 20),
+                    Insights.notableFolders(in: root, limit: 10),
+                    SuggestionEngine.suggestions(in: root)
+                )
             }.value
 
             self.progress = scanner.progress
@@ -117,6 +134,10 @@ final class AppModel {
             self.selection = nil
             self.largestFiles = files
             self.notableFolders = folders
+            self.suggestions = suggestions
+            self.remapBasket(to: root)
+            self.lastCleanupNodes = []
+            self.treeVersion += 1
             self.lastScanDuration = clock.now - start
             self.lastScanScope = scope
             self.phase = .done
