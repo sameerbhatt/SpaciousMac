@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+dist/
+*.xcodeproj/xcuserdata/
+.DS_Store
+
+# Design notes with personal disk details; kept local
+proposal/
