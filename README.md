@@ -81,6 +81,14 @@ git push origin v0.3.0
 
 Every push to `main` also runs the tests.
 
+## Support
+
+SpaciousMac is free and open source. If it helps you, you can support its development by [sponsoring it on GitHub](https://github.com/sponsors/sameerbhatt).
+
+## About the code
+
+This project was built largely with AI assistance. If you spot anything that may infringe your copyright, please [open an issue](https://github.com/sameerbhatt/SpaciousMac/issues) or reach out to the author and it will be addressed quickly.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
